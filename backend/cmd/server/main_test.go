@@ -45,6 +45,7 @@ type fakeStore struct {
 	viewItems            map[string][]bson.M
 	kkDeliveries         store.KKDeliveryListResult
 	gotKKFilters         store.KKDeliveryFilters
+	gotKKDeliverySNs     []string
 }
 
 func (f *fakeStore) ExportRows(_ context.Context, resource string, keys []string) ([]bson.M, error) {
@@ -236,6 +237,13 @@ func (f *fakeStore) KKDeliveryRecords(_ context.Context, filters store.KKDeliver
 	}
 	return f.kkDeliveries, nil
 }
+func (f *fakeStore) KKDeliverySNs(_ context.Context, sns []string) ([]string, error) {
+	f.gotKKDeliverySNs = sns
+	if f.err != nil {
+		return nil, f.err
+	}
+	return append([]string(nil), sns...), nil
+}
 func (f *fakeStore) KKDeliveryStream(_ context.Context, filters store.KKDeliveryFilters, out io.Writer) error {
 	f.gotKKFilters = filters
 	if f.err == nil {
@@ -246,6 +254,10 @@ func (f *fakeStore) KKDeliveryStream(_ context.Context, filters store.KKDelivery
 func (f *fakeStore) KKDeliveryDetail(_ context.Context, id string) (bson.M, error) {
 	f.gotID = id
 	return f.kkDetail, f.err
+}
+func (f *fakeStore) KKShipmentBatches(_ context.Context, from, to string) ([]store.KKShipmentBatch, error) {
+	f.gotKKFilters.DateFrom, f.gotKKFilters.DateTo = from, to
+	return []store.KKShipmentBatch{{SalesOrder: "XNC1", ShipmentDate: to, Quantity: 3}}, f.err
 }
 func (f *fakeStore) KKCumulativeDeliveries(_ context.Context, dateTo string) (store.KKCumulativeResult, error) {
 	f.gotKKFilters.DateTo = dateTo

@@ -54,6 +54,32 @@ func (s *Store) KKDeliveryRecords(ctx context.Context, filters KKDeliveryFilters
 	return KKDeliveryListResult{Items: items, Page: page, PageSize: pageSize, Total: total, CollectionEmpty: collectionEmpty}, nil
 }
 
+// KKDeliverySNs returns the requested serial numbers that have at least one
+// KK delivery record. The SN index keeps this existence check bounded to the
+// supplied batch instead of scanning or paging the delivery collection.
+func (s *Store) KKDeliverySNs(ctx context.Context, sns []string) ([]string, error) {
+	values, err := s.kkDeliveries.Distinct(ctx, "SN", bson.M{"SN": bson.M{"$in": sns}})
+	if err != nil {
+		return nil, err
+	}
+	if len(values) == 0 {
+		err := s.kkDeliveries.FindOne(ctx, bson.D{}, options.FindOne().SetProjection(bson.M{"_id": 1})).Err()
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, errors.New("KK delivery collection is empty")
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	matched := make([]string, 0, len(values))
+	for _, value := range values {
+		if sn, ok := value.(string); ok && sn != "" {
+			matched = append(matched, sn)
+		}
+	}
+	return matched, nil
+}
+
 func (s *Store) KKDeliveryStream(ctx context.Context, filters KKDeliveryFilters, out io.Writer) error {
 	pipeline := kkDeliveryDedupPipeline(kkDeliveryFilter(filters))
 	cursor, err := s.kkDeliveries.Aggregate(ctx, pipeline, options.Aggregate().SetAllowDiskUse(true).SetBatchSize(1000))

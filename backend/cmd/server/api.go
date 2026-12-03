@@ -41,8 +41,10 @@ type storeAPI interface {
 	ViewDetail(context.Context, string, string) (store.ViewDetailResult, error)
 	ViewStats(context.Context, string, store.ViewFilters) (store.ViewStatsResult, error)
 	KKDeliveryRecords(context.Context, store.KKDeliveryFilters, int, int) (store.KKDeliveryListResult, error)
+	KKDeliverySNs(context.Context, []string) ([]string, error)
 	KKDeliveryStream(context.Context, store.KKDeliveryFilters, io.Writer) error
 	KKDeliveryDetail(context.Context, string) (bson.M, error)
+	KKShipmentBatches(context.Context, string, string) ([]store.KKShipmentBatch, error)
 	KKCumulativeDeliveries(context.Context, string) (store.KKCumulativeResult, error)
 	KKDeliveryShipmentStats(context.Context, store.KKDeliveryFilters) (store.KKShipmentStats, error)
 }

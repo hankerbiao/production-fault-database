@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +16,12 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"production-fault-gateway/internal/store"
 )
+
+const maxKKDeliverySNBatch = 500
+
+type kkDeliverySNRequest struct {
+	SNs []string `json:"sns"`
+}
 
 const maxKKDeliveryPage = 1_000_000
 
@@ -39,6 +46,37 @@ func (s *server) kkDeliveryRecords(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *server) kkDeliverySNs(w http.ResponseWriter, r *http.Request) {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128<<10))
+	decoder.DisallowUnknownFields()
+	var request kkDeliverySNRequest
+	if err := decoder.Decode(&request); err != nil || len(request.SNs) == 0 || len(request.SNs) > maxKKDeliverySNBatch {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "sns 必须包含 1 到 500 个序列号"})
+		return
+	}
+	seen := make(map[string]struct{}, len(request.SNs))
+	uniqueSNs := make([]string, 0, len(request.SNs))
+	for _, sn := range request.SNs {
+		if sn == "" || strings.TrimSpace(sn) != sn || utf8.RuneCountInString(sn) > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "sns 中包含无效序列号"})
+			return
+		}
+		if _, exists := seen[sn]; exists {
+			continue
+		}
+		seen[sn] = struct{}{}
+		uniqueSNs = append(uniqueSNs, sn)
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	matched, err := s.store.KKDeliverySNs(ctx, uniqueSNs)
+	if err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "无法读取 KK 销售订单交付数据"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"matchedSNs": matched, "requestedCount": len(uniqueSNs)})
 }
 
 func (s *server) kkDeliveryExport(w http.ResponseWriter, r *http.Request) {

@@ -19,7 +19,7 @@ function mockFetch({ fail = false } = {}) {
     if (String(url).startsWith('/api/orders/customer-ids')) return { ok: true, json: async () => ({ items: ['CUST-001', 'CUST-002'] }) };
     if (String(url).startsWith('/api/faults?')) return { ok: true, json: async () => ({ items: [{ id: 'r1', hostBarcode: 'PC-1', salesOrder: 'SO-1', productionOrder: 'PO-1', plannedStartDate: '20260101', materialDescription: '物料', faultDescription: '故障', ngStation: '站点' }], total: 1 }) };
     if (String(url).startsWith('/api/faults/stats')) return { ok: true, json: async () => faultStats };
-    if (String(url).startsWith('/api/orders?')) return { ok: true, json: async () => ({ items: [{ id: 'SG:PO-1', source: 'SG', aufnr: 'PO-1', salesOrder: 'SO-1', customerId: 'C1', materialDescription: '物料', orderQuantity: 3, storageQuantity: 2, recordCount: 1 }], total: 1 }) };
+    if (String(url).startsWith('/api/orders?')) return { ok: true, json: async () => ({ items: [{ id: 'SG:PO-1', source: 'SG', aufnr: 'PO-1', salesOrder: 'SO-1', customerId: 'C1', reversalFlag: 'X', materialDescription: '物料', orderQuantity: 3, storageQuantity: 2, recordCount: 1 }], total: 1 }) };
     if (String(url).startsWith('/api/orders/stats')) return { ok: true, json: async () => orderStats };
     if (String(url).startsWith('/api/views/Z_V_ZMES_T_001?')) return { ok: true, json: async () => ({ items: [{ id: 'station-1', HISTROYID: 'H-1', PCODE: 'PC-1', OCODE: 'OC-1', AUFNR: 'PO-1', SPEC: 'OP-10', OPERATION: '装配', GSTRS: '20260102', ACTUAL_START_TIME: '2026-01-02 03:04:05', ACTUAL_END_TIME: '2026-01-02 03:05:05' }], total: 1, preview: true, hasMore: false }) };
     if (String(url).startsWith('/api/views/Z_V_ZMES_T_001/stats')) return { ok: true, json: async () => ({ total: 1, missingSalesOrder: 3, missingProductionOrder: 2, dataStartDate: '20260102', dataEndDate: '20260102', latestSyncedAt: '2026-01-02T03:04:05Z' }) };
@@ -252,6 +252,9 @@ describe('operations workbench', () => {
     expect(await screen.findByRole('heading', { name: '销售订单看板' })).toBeInTheDocument();
     submitSearch();
     expect(await screen.findByText('机器数量汇总：3')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: '冲销标识' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'X', exact: true })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/orders?') && String(url).includes('includeReversalFlag=true'))).toBe(true);
     fireEvent.change(screen.getByRole('combobox', { name: '订单来源' }), { target: { value: 'SG' } });
     fireEvent.click(screen.getByRole('button', { name: '客户 ID' }));
     fireEvent.click(await screen.findByRole('option', { name: 'CUST-001' }));

@@ -10,6 +10,7 @@ import { orderCustomerIDs, orderModels } from './api/orders';
 import { startSync, syncStatus } from './api/sync';
 import { ApiError } from './api/client';
 import { viewConfigs } from './config/views';
+import { getPollingInterval, POLLING_KEYS } from './config/polling';
 import { SAPQueryPage } from './pages/SAPQueryPage';
 import { MachineConfigPage } from './pages/MachineConfigPage';
 import { KKDeliveriesPage } from './pages/KKDeliveriesPage';
@@ -41,7 +42,7 @@ export function App() {
     if (status.state !== 'running') return undefined;
     const timer = setInterval(async () => {
       try { const next = await syncStatus(); setStatus(next); if (next.state !== 'running') setRefreshToken(token => token + 1); } catch { /* Keep polling while the backend recovers. */ }
-    }, 2000);
+    }, getPollingInterval(POLLING_KEYS.SYNC_STATUS));
     return () => clearInterval(timer);
   }, [status.state]);
   async function runSync() {

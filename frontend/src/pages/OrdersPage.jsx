@@ -21,7 +21,7 @@ const initialStats = { total: 0, salesOrders: 0, dataStartDate: '', dataEndDate:
 const filterLabels = { source: '来源', productionOrder: '生产订单', salesOrder: '销售订单', customer: '客户', productModel: '机型', dateFrom: '开始日期', dateTo: '结束日期', keyword: '关键字', overseas: '海外' };
 
 export function OrdersPage({ modelOptions = [], customerIDOptions = [], loadModelOptions, loadCustomerIDOptions, setConnected, setRefreshing, refreshToken = 0 }) {
-  const resource = usePagedResource({ loadPage: useCallback((filters, page, size) => listOrders(filters, page, size), []), loadStats: useCallback(filters => orderStats(filters), []), initialFilters, initialStats, refreshToken, onConnectionChange: setConnected, onRefreshing: setRefreshing });
+  const resource = usePagedResource({ loadPage: useCallback((filters, page, size) => listOrders({ ...filters, includeReversalFlag: true }, page, size), []), loadStats: useCallback(filters => orderStats(filters), []), initialFilters, initialStats, refreshToken, onConnectionChange: setConnected, onRefreshing: setRefreshing });
   const idle = !resource.started;
   const detail = useDetail(orderDetail, '无法读取该记录的详细字段');
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -36,8 +36,9 @@ export function OrdersPage({ modelOptions = [], customerIDOptions = [], loadMode
     { key: 'customer', label: '客户', render: item => item.finalUser || item.customerId || '-' }, { key: 'materialDescription', label: '物料描述', render: item => item.materialDescription || '-' },
     { key: 'productionModel', label: '生产机型', render: item => item.productionModel || '-' }, { key: 'plannedStartDate', label: '计划开始日期', render: item => formatBusinessDate(item.plannedStartDate), exportValue: item => formatBusinessDate(item.plannedStartDate) },
     { key: 'orderQuantity', label: '订单数量', render: item => formatNumber(item.orderQuantity) }, { key: 'storageQuantity', label: '入库数量', render: item => formatNumber(item.storageQuantity) },
+    { key: 'reversalFlag', label: '冲销标识', render: item => item.reversalFlag || '—' },
   ];
-  const exportData = async () => { setExporting(true); try { await downloadCsv({ endpoint: '/api/orders', filters: resource.filters, filename: '销售订单明细.csv', columns: columns.map(column => ({ key: column.key, label: column.label, value: column.exportValue })) }); } finally { setExporting(false); } };
+  const exportData = async () => { setExporting(true); try { await downloadCsv({ endpoint: '/api/orders', filters: { ...resource.filters, includeReversalFlag: true }, filename: '销售订单明细.csv', columns: columns.map(column => ({ key: column.key, label: column.label, value: column.exportValue })) }); } finally { setExporting(false); } };
   const stats = resource.stats;
   return <main>
     <Hero title="销售订单看板" detail="集中查看订单、生产计划和数量状态。" meta={[{ label: '数据来源', value: 'SAP 销售订单同步' }, { label: '数据区间', value: formatDateRange(stats.dataStartDate, stats.dataEndDate) }, { label: '最新同步', value: formatDate(stats.latestSyncedAt) }]} />

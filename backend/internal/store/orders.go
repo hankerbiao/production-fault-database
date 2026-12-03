@@ -168,7 +168,45 @@ func (s *Store) Orders(ctx context.Context, f OrderFilters, page, pageSize int, 
 	for _, doc := range docs {
 		items = append(items, normalizeOrder(doc))
 	}
+	if f.IncludeReversalFlag {
+		if err := s.populateOrderReversalFlags(ctx, items); err != nil {
+			return OrderListResult{}, err
+		}
+	}
 	return OrderListResult{Items: items, Page: page, PageSize: pageSize, Total: total}, nil
+}
+
+func (s *Store) populateOrderReversalFlags(ctx context.Context, orders []Order) error {
+	// Bound each lookup even when the bulk endpoint requests the flag.
+	const batchSize = 500
+	for start := 0; start < len(orders); start += batchSize {
+		batch := orders[start:min(start+batchSize, len(orders))]
+		numbers := make([]any, 0, len(batch))
+		for _, order := range batch {
+			numbers = append(numbers, order.AUFNR)
+		}
+		candidates := normalizedOrderCandidates(numbers)
+		if len(candidates) == 0 {
+			continue
+		}
+		values, err := s.views["ZSGV_ZSD124"].Distinct(ctx, "AUFNR_1", bson.M{
+			"AUFNR_1": bson.M{"$in": candidates},
+			"CXFLG":   "X",
+		})
+		if err != nil {
+			return err
+		}
+		marked := make(map[string]bool, len(values))
+		for _, value := range values {
+			marked[normalizeOrderNumber(fmt.Sprint(value))] = true
+		}
+		for i := range batch {
+			if marked[normalizeOrderNumber(batch[i].AUFNR)] {
+				batch[i].ReversalFlag = "X"
+			}
+		}
+	}
+	return nil
 }
 
 // OrdersAll returns every filtered order up to the API's bounded bulk-query limit.

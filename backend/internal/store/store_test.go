@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -479,16 +480,11 @@ func TestBOMViewStatsPipelineCountsDistinctOrders(t *testing.T) {
 	}
 }
 
-func TestBOMStreamIncludesPlannedStart(t *testing.T) {
-	joined := strings.Join(bomStreamFields, ",")
-	if !strings.Contains(joined, "GSTRS") {
-		t.Fatalf("BOM stream missing GSTRS: %s", joined)
-	}
-	if !strings.Contains(joined, "AUART") {
-		t.Fatalf("BOM stream missing AUART: %s", joined)
-	}
-	if !strings.Contains(joined, "MAKTX") {
-		t.Fatalf("BOM stream missing MAKTX: %s", joined)
+func TestBOMStreamIncludesLRRFields(t *testing.T) {
+	for _, field := range []string{"GSTRS", "AUART", "MAKTX", "BWART", "CXFLG"} {
+		if !slices.Contains(bomStreamFields, field) {
+			t.Errorf("BOM stream missing %s", field)
+		}
 	}
 }
 

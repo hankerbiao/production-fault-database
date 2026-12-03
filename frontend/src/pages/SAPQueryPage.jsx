@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { post } from '../api/client';
+import { DateRangePicker } from '../components/DateRangePicker';
 
 const sources = ['KK', 'SG'];
 const fields = [['AUFNR', '生产订单'], ['VBELN', '销售订单'], ['MATNR', '物料编码'], ['GSTRS', '计划开始日期'], ['PRODH', '产品线']];
@@ -38,11 +39,10 @@ export function SAPQueryPage() {
     <section className="workspace"><div className="section-head"><div><p className="eyebrow">QUERY PARAMETERS</p><h2>查询条件</h2></div></div>
       <form className="filter-form" onSubmit={submit}>
         <div className="filter-form-body">
-          <label className="filter-field"><span>变更开始日期 · CHDAT</span><input className="filter-text" type="date" required value={form.start} onChange={update('start')} /></label>
-          <label className="filter-field"><span>变更结束日期 · CHDAT_TO</span><input className="filter-text" type="date" required value={form.end} onChange={update('end')} /></label>
+          <div className="filter-field filter-field-date"><span>变更日期 · CHDAT</span><DateRangePicker from={form.start} to={form.end} onChange={(start, end) => setForm(previous => ({ ...previous, start, end }))} label="变更日期" /></div>
           <label className="filter-field"><span>产品线 · PRODH_LIST</span><input className="filter-text" value="00100" readOnly /></label>
           <label className="filter-field"><span>生产订单 · AUFNR（可选）</span><input className="filter-text" placeholder="例如 30222644" value={form.order} onChange={update('order')} maxLength={40} /></label>
-        </div><p className="sap-hint">日期筛选的是 SAP 变更日期，包含起止日期，最多 31 天；生产订单号在接口返回后精确筛选。不填写订单号时显示全部返回记录。</p>
+        </div><p className="sap-hint">日期筛选的是 SAP 变更日期，包含起止日期，最多 31 天；展开时间选择器可直接点选整月，也可用「最近 7 天 / 最近 30 天」快捷范围。生产订单号在接口返回后精确筛选，不填写订单号时显示全部返回记录。</p>
         <div className="filter-actions"><button className="filter-btn" type="submit" disabled={loading}><Search size={16} />{loading ? '查询中…' : '查询 KK 和 SG'}</button></div>
         {error && <p className="sap-error" role="alert">{error}</p>}
       </form>

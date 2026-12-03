@@ -53,6 +53,7 @@ type OrderFilters struct {
 	Keyword, Source, GSTRSFrom, GSTRSTo                                                                   string
 	SalesOrder, ProductionOrder, SerialNumber, ProductModel, Customer, Base, DateFrom, DateTo, OrderScope string
 	ShipmentDateFrom, ShipmentDateTo, Company5000                                                         string
+	IncludeReversalFlag                                                                                   bool
 	ShipmentOnly, Overseas                                                                                bool
 }
 
@@ -136,6 +137,7 @@ type Order struct {
 	ShipmentQuantity *float64 `json:"shipmentQuantity,omitempty"`
 	Is5000Company    *bool    `json:"is5000Company,omitempty"`
 	RecordCount      int      `json:"recordCount"`
+	ReversalFlag     string   `json:"reversalFlag,omitempty"`
 	Raw              bson.M   `json:"raw,omitempty"`
 }
 type OrderDetail struct {
@@ -156,7 +158,7 @@ const MaxViewQueryRows = MaxBulkQueryRows
 const MaxSCSStreamRows = 250000
 const MaxOrderOptionValues = 20000
 
-var bomStreamFields = []string{"id", "AUFNR_1", "AUART", "VBELN_EX", "GSTRS", "GSTRS_DATE", "MENGE_A", "MATNR", "LGORT", "BUDAT_MKPF", "MAKTX"}
+var bomStreamFields = []string{"id", "AUFNR_1", "AUART", "VBELN_EX", "GSTRS", "GSTRS_DATE", "MENGE_A", "MATNR", "LGORT", "BUDAT_MKPF", "MAKTX", "BWART", "CXFLG"}
 var tsvSanitizer = strings.NewReplacer("\t", " ", "\r", " ", "\n", " ")
 
 type OrderStatsResult struct {
@@ -229,6 +231,7 @@ type KKDelivery struct {
 	DeliveryDate   string `bson:"WADAT" json:"WADAT"`
 	DataDate       string `bson:"DATUM" json:"DATUM"`
 	CustomerNumber string `bson:"KUNNR" json:"KUNNR"`
+	CustomerName   string `bson:"NAME_ZU" json:"NAME_ZU,omitempty"`
 	Plant          string `bson:"WERKS" json:"WERKS"`
 	DeviceSerial   string `bson:"SERNR" json:"SERNR"`
 	SN             string `bson:"SN" json:"SN"`

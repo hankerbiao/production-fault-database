@@ -75,7 +75,7 @@ func (s *Store) kkCumulativeDeliveries(ctx context.Context, filter bson.M, dateT
 	return result, cursor.Err()
 }
 
-func kkCumulativePipeline(filter bson.M) mongo.Pipeline {
+func kkShipmentBatchPipeline(filter bson.M) mongo.Pipeline {
 	quantity := bson.M{"$convert": bson.M{"input": "$LFIMG", "to": "double", "onError": 0, "onNull": 0}}
 	serial := bson.M{"$trim": bson.M{"input": bson.M{"$ifNull": bson.A{"$SN", ""}}}}
 	parsedDate := bson.M{"$dateFromString": bson.M{
@@ -87,7 +87,6 @@ func kkCumulativePipeline(filter bson.M) mongo.Pipeline {
 			bson.M{"$dateToString": bson.M{"date": "$$parsed", "format": "%Y%m%d", "onNull": ""}}, "$WADAT",
 		}}, "$$parsed", nil}},
 	}}
-	zeroQty := bson.M{"$eq": bson.A{"$qty", 0}}
 	return mongo.Pipeline{
 		{{Key: "$match", Value: filter}},
 		{{Key: "$group", Value: bson.M{
@@ -97,9 +96,17 @@ func kkCumulativePipeline(filter bson.M) mongo.Pipeline {
 			},
 			"qty": bson.M{"$first": quantity}, "serials": bson.M{"$addToSet": serial},
 			// Choose the earliest valid WADAT if a batch spans more than one date.
-			"date": bson.M{"$min": validDate},
+			"date":      bson.M{"$min": validDate},
+			"customers": bson.M{"$addToSet": bson.M{"$ifNull": bson.A{"$KUNNR", ""}}},
+			"materials": bson.M{"$addToSet": bson.M{"$ifNull": bson.A{"$MATNR", ""}}},
 		}}},
 		{{Key: "$set", Value: bson.M{"serials": bson.M{"$setDifference": bson.A{"$serials", bson.A{""}}}}}},
+	}
+}
+
+func kkCumulativePipeline(filter bson.M) mongo.Pipeline {
+	zeroQty := bson.M{"$eq": bson.A{"$qty", 0}}
+	return append(kkShipmentBatchPipeline(filter), mongo.Pipeline{
 		{{Key: "$group", Value: bson.M{
 			"_id": bson.M{"salesOrder": "$_id.salesOrder", "month": bson.M{"$dateToString": bson.M{
 				"date": "$date", "format": "%Y-%m", "onNull": "",
@@ -115,5 +122,5 @@ func kkCumulativePipeline(filter bson.M) mongo.Pipeline {
 			}}},
 		}}},
 		{{Key: "$sort", Value: bson.D{{Key: "_id.month", Value: 1}, {Key: "_id.salesOrder", Value: 1}}}},
-	}
+	}...)
 }

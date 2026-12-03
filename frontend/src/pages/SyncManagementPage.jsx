@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, History, Play, RefreshCw, RotateCw } from 'lucide-react';
 import { ApiError } from '../api/client';
 import { createSyncRun, retrySyncRun, syncRuns, syncTasks, dataCheckConfig, saveDataCheckConfig, startDataCheck, dataCheckRuns } from '../api/sync';
+import { getPollingInterval, POLLING_KEYS } from '../config/polling';
 
 const terminal = new Set(['success', 'failed', 'abandoned']);
 
@@ -47,12 +48,12 @@ export function SyncManagementPage({ onStarted }) {
   useEffect(() => { load().catch(() => setError('无法读取同步管理状态')); }, []);
   useEffect(() => {
     if (!runs.some(run => run.state === 'running')) return undefined;
-    const timer = setInterval(() => load().catch(() => {}), 2000);
+    const timer = setInterval(() => load().catch(() => {}), getPollingInterval(POLLING_KEYS.SYNC_RUNS));
     return () => clearInterval(timer);
   }, [runs]);
   useEffect(() => {
     if (!checkRuns.some(run => run.state === 'running')) return undefined;
-    const timer = setInterval(() => load().catch(() => {}), 3000);
+    const timer = setInterval(() => load().catch(() => {}), getPollingInterval(POLLING_KEYS.DATA_CHECK_RUNS));
     return () => clearInterval(timer);
   }, [checkRuns]);
   const selectedIds = useMemo(() => [...selected], [selected]);

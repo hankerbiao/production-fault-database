@@ -713,7 +713,7 @@ func TestSCSChangeFilterUsesCompanyFlag(t *testing.T) {
 
 func TestSCSStreamFieldsExposeNormalizedGatewayColumns(t *testing.T) {
 	doa := strings.Join(scsStreamFields("SCS_DOA"), ",")
-	for _, field := range []string{"service_uid", "acceptance_time", "sales_order", "is_5000_company", "GSTRS", "gstrs_status", "production_orders", "shipment_date"} {
+	for _, field := range []string{"service_uid", "acceptance_time", "sales_order", "is_5000_company", "GSTRS", "gstrs_status", "production_orders", "shipment_date", "detail_problem", "problem_conclusion", "review_name", "engineer_uid", "host_model"} {
 		if !strings.Contains(doa, field) {
 			t.Fatalf("DOA stream missing %s: %s", field, doa)
 		}
